@@ -60,7 +60,11 @@ jobs:
             DIFF_CMD="git diff $BEFORE_SHA..$AFTER_SHA"
           fi
           PROMPT="Analise o diff dos commits deste push ($DIFF_CMD) como filtro de risco silencioso. Foque apenas em bugs lógicos/edge cases, falhas de segurança, gargalos graves de performance e quebras de contrato/API. Classifique cada achado com [CRÍTICO], [BUG] ou [SEGURANÇA], indicando arquivo, linha e sugestão de código. Se não houver problemas reais com >90% de certeza, responda apenas LGTM."
-          REVIEW_OUTPUT=$(npx --yes opencode-ai@latest run --model deepseek/deepseek-chat --agent review "$PROMPT")
+          if ! REVIEW_OUTPUT=$(npx --yes opencode-ai@latest run --model deepseek/deepseek-chat --agent review "$PROMPT"); then
+            echo "=== OpenCode Server Logs ==="
+            tail -n 100 ~/.local/share/opencode/log/*.log 2>/dev/null || true
+            exit 1
+          fi
           echo "### OpenCode Review (Push \`${AFTER_SHA:0:7}\`)" >> "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
           echo "$REVIEW_OUTPUT" >> "$GITHUB_STEP_SUMMARY"
