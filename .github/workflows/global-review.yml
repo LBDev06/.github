@@ -1,0 +1,46 @@
+name: Global OpenCode Review
+
+on:
+  workflow_call:
+    secrets:
+      DEEPSEEK_API_KEY:
+        required: true
+
+jobs:
+  opencode-review:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+      pull-requests: write
+      issues: write
+
+    steps:
+      - name: Checkout target repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Checkout global OpenCode config
+        uses: actions/checkout@v4
+        with:
+          repository: LBDev06/.github
+          ref: main
+          path: .opencode-global-config
+          sparse-checkout: opencode-config
+
+      - name: Install global OpenCode config
+        run: |
+          mkdir -p ~/.config/opencode
+          cp .opencode-global-config/opencode-config/opencode.json ~/.config/opencode/opencode.json
+          cp .opencode-global-config/opencode-config/AGENTS.md ~/.config/opencode/AGENTS.md
+          rm -rf .opencode-global-config
+
+      - name: Run OpenCode Code Review
+        uses: sst/opencode/github@latest
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+        with:
+          model: deepseek/deepseek-chat
+          prompt: >-
+            ${{ github.event_name == 'issue_comment' && contains(github.event.comment.body, '/oc') && '' || '@review Analise as alterações deste Pull Request ou commits de push como filtro de risco silencioso. Foque apenas em bugs lógicos/edge cases, falhas de segurança, gargalos graves de performance e quebras de contrato/API. Comente inline na linha afetada com [CRÍTICO], [BUG] ou [SEGURANÇA] e sugestão de código. Se não houver problemas reais com >90% de certeza, responda apenas LGTM.' }}
