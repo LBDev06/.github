@@ -11,7 +11,7 @@
   "agent": {
     "review": {
       "description": "Filtro de risco silencioso para Code Review: foca apenas em bugs reais, segurança, gargalos graves de performance e quebras de contrato.",
-      "mode": "subagent",
+      "mode": "all",
       "model": "deepseek/deepseek-chat",
       "temperature": 0.1,
       "tools": {
